@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+
+# Local environment and logs
+.env
+.env.*
+!.env.example
+*.log
+
+# Test, notebook, and tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Build artifacts
+build/
+dist/
+
+# Downloaded Hugging Face model cache
+data/models/huggingface/

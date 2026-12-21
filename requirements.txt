@@ -1,0 +1,20 @@
+# FastAPI backend; it serves the frontend in src/frontend.
+fastapi==0.165.0
+uvicorn==0.55.0
+
+# Local ViViT/Scenic package (path is relative to the project root).
+-e ./src/ViViT
+
+# ViViT / JAX training and inference
+jax==0.12.1
+jaxlib==0.12.1
+flax==0.12.12
+ml-collections==1.1.0
+numpy==2.5.5
+optax==0.2.10.dev0
+
+# Video and image processing
+imageio==2.38.2
+imageio-ffmpeg==0.8.2
+Pillow==13.0.0
+

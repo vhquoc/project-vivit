@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ViViT Video Analyzer</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #f4f6fb;
+        color: #172033;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+      main { width: min(760px, calc(100% - 32px)); margin: 56px auto; }
+      .eyebrow { color: #5264d8; font-size: 0.78rem; font-weight: 750; letter-spacing: 0.12em; text-transform: uppercase; }
+      h1 { margin: 10px 0; font-size: clamp(2rem, 5vw, 3rem); letter-spacing: -0.045em; }
+      .intro { max-width: 600px; color: #5b657a; line-height: 1.65; }
+      .panel { margin-top: 28px; padding: 26px; border: 1px solid #e1e6f0; border-radius: 20px; background: #fff; box-shadow: 0 16px 50px #25315b0c; }
+      .dropzone { display: grid; min-height: 170px; place-content: center; gap: 8px; padding: 20px; border: 1.5px dashed #b9c3d8; border-radius: 14px; text-align: center; transition: background .15s, border-color .15s; }
+      .dropzone.dragging { border-color: #5264d8; background: #f4f5ff; }
+      .dropzone strong { font-size: 1rem; }
+      .dropzone span { color: #778198; font-size: .9rem; }
+      [hidden] { display: none !important; }
+      .player-view { text-align: center; }
+      .video-preview { display: block; width: min(100%, 560px); max-height: 360px; margin: 8px auto 0; border-radius: 10px; background: #111827; }
+      input[type=file] { display: none; }
+      button, .choose { display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: #5264d8; color: white; font: inherit; font-weight: 650; cursor: pointer; }
+      button:hover, .choose:hover { background: #4355c7; }
+      button:disabled { opacity: .58; cursor: wait; }
+      button.secondary { border: 1px solid #dce2ed; background: white; color: #43506a; }
+      button.secondary:hover { background: #f4f6fb; }
+      .choose { justify-self: center; margin-top: 6px; }
+      .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px; }
+      .filename { min-width: 0; flex: 1; overflow: hidden; color: #69748a; text-overflow: ellipsis; white-space: nowrap; }
+      select { min-height: 42px; padding: 0 12px; border: 1px solid #dce2ed; border-radius: 9px; background: white; color: inherit; font: inherit; }
+      .message { margin: 18px 0 0; color: #647087; line-height: 1.5; }
+      .message.error { color: #b42332; }
+      .message.notice { padding: 12px 14px; border-radius: 10px; background: #fff6df; color: #76550e; }
+      .results { margin-top: 22px; }
+      .results h2 { margin: 0 0 14px; font-size: 1.05rem; }
+      .prediction { margin: 14px 0; }
+      .prediction-head { display: flex; justify-content: space-between; gap: 14px; margin-bottom: 7px; font-size: .93rem; }
+      .prediction-head strong { text-transform: capitalize; }
+      .track { height: 8px; overflow: hidden; border-radius: 9px; background: #edf0f7; }
+      .bar { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #7180ef, #5264d8); }
+      .footnote { margin-top: 20px; color: #8a93a6; font-size: .8rem; line-height: 1.5; }
+      @media (max-width: 560px) { main { margin: 32px auto; } .panel { padding: 18px; } .controls { align-items: stretch; } .filename { flex-basis: 100%; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="eyebrow">Video understanding</div>
+      <h1>ViViT Video Analyzer</h1>
+      <p class="intro">Upload a clip to classify its action. The model samples frames across the video and returns its most likely trained classes.</p>
+
+      <section class="panel" aria-label="Video analysis">
+        <div id="select-view">
+          <div class="dropzone" id="dropzone">
+            <strong>Drop a video here</strong>
+            <span>MP4, MOV, AVI, MKV or WebM · up to 100 MB</span>
+            <label class="choose" for="video-file">Browse</label>
+            <input id="video-file" type="file" accept="video/mp4,video/quicktime,video/x-msvideo,video/x-matroska,video/webm,.mp4,.mov,.avi,.mkv,.webm">
+          </div>
+        </div>
+        <div class="player-view" id="player-view" hidden>
+          <video class="video-preview" id="video-preview" controls playsinline></video>
+          <div class="controls">
+            <span class="filename" id="filename"></span>
+            <label for="top-k">Show</label>
+            <select id="top-k" aria-label="Number of predictions">
+              <option value="3">Top 3</option>
+              <option value="5" selected>Top 5</option>
+              <option value="10">Top 10</option>
+            </select>
+            <button id="analyze" type="button" disabled>Analyze video</button>
+            <button class="secondary" id="exit-player" type="button">Exit</button>
+          </div>
+          <p class="message" id="message" role="status">Checking model availability…</p>
+          <div class="results" id="results" hidden></div>
+          <p class="footnote">Predictions are limited to the classes used to train this checkpoint. Confidence scores are model probabilities, not guarantees of correctness.</p>
+        </div>
+      </section>
+    </main>
+    <script>
+      const input = document.getElementById("video-file");
+      const dropzone = document.getElementById("dropzone");
+      const selectView = document.getElementById("select-view");
+      const playerView = document.getElementById("player-view");
+      const videoPreview = document.getElementById("video-preview");
+      const filename = document.getElementById("filename");
+      const analyzeButton = document.getElementById("analyze");
+      const exitButton = document.getElementById("exit-player");
+      const message = document.getElementById("message");
+      const results = document.getElementById("results");
+      let selectedFile = null;
+      let modelReady = false;
+      let previewUrl = null;
+      let analysisId = 0;
+
+      function setMessage(text, kind = "") {
+        message.textContent = text;
+        message.className = `message ${kind}`;
+      }
+
+      async function checkModel() {
+        try {
+          const response = await fetch("/api/health");
+          const health = await response.json();
+          modelReady = health.model_ready;
+          if (modelReady) {
+            setMessage("Model ready. Choose a video to begin.");
+          } else {
+            setMessage("No trained checkpoint found. Train the model with src\\back\\app\\training.py, then restart this app.", "notice");
+          }
+          analyzeButton.disabled = !modelReady || !selectedFile;
+        } catch {
+          setMessage("Could not connect to the analysis server.", "error");
+        }
+      }
+
+      function selectFile(file) {
+        if (!file) return;
+        if (file.size > 100 * 1024 * 1024) {
+          selectedFile = null;
+          input.value = "";
+          filename.textContent = "No video selected";
+          if (previewUrl) URL.revokeObjectURL(previewUrl);
+          previewUrl = null;
+          analyzeButton.disabled = true;
+          setMessage("This file exceeds the 100 MB upload limit.", "error");
+          return;
+        }
+
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        selectedFile = file;
+        previewUrl = URL.createObjectURL(file);
+        videoPreview.src = previewUrl;
+        filename.textContent = file.name;
+        selectView.hidden = true;
+        playerView.hidden = false;
+        results.hidden = true;
+        analyzeButton.disabled = !modelReady;
+        if (modelReady) setMessage("Video selected. Ready to analyze.");
+      }
+
+      exitButton.addEventListener("click", () => {
+        analysisId += 1;
+        selectedFile = null;
+        input.value = "";
+        videoPreview.pause();
+        videoPreview.removeAttribute("src");
+        videoPreview.load();
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = null;
+        filename.textContent = "";
+        results.hidden = true;
+        analyzeButton.disabled = true;
+        selectView.hidden = false;
+        playerView.hidden = true;
+        if (modelReady) {
+          setMessage("Model ready. Choose a video to begin.");
+        } else {
+          setMessage("No trained checkpoint found. Train the model with src\\back\\app\\training.py, then restart this app.", "notice");
+        }
+      });
+
+      input.addEventListener("change", () => selectFile(input.files[0]));
+      for (const eventName of ["dragenter", "dragover"]) {
+        dropzone.addEventListener(eventName, event => {
+          event.preventDefault();
+          dropzone.classList.add("dragging");
+        });
+      }
+      for (const eventName of ["dragleave", "drop"]) {
+        dropzone.addEventListener(eventName, event => {
+          event.preventDefault();
+          dropzone.classList.remove("dragging");
+        });
+      }
+      dropzone.addEventListener("drop", event => selectFile(event.dataTransfer.files[0]));
+
+      analyzeButton.addEventListener("click", async () => {
+        if (!selectedFile || !modelReady) return;
+        const requestId = ++analysisId;
+        analyzeButton.disabled = true;
+        results.hidden = true;
+        setMessage("Sampling frames and running the model…");
+        try {
+          const query = new URLSearchParams({
+            filename: selectedFile.name,
+            top_k: document.getElementById("top-k").value
+          });
+          const response = await fetch(`/api/analyze?${query}`, {
+            method: "POST",
+            headers: { "Content-Type": selectedFile.type || "application/octet-stream" },
+            body: selectedFile
+          });
+          const payload = await response.json();
+          if (requestId !== analysisId) return;
+          if (!response.ok) throw new Error(payload.detail || "Video analysis failed.");
+
+          results.replaceChildren();
+          const heading = document.createElement("h2");
+          heading.textContent = `Predictions for ${payload.filename}`;
+          results.append(heading);
+          for (const item of payload.predictions) {
+            const row = document.createElement("div");
+            row.className = "prediction";
+            const head = document.createElement("div");
+            head.className = "prediction-head";
+            const label = document.createElement("strong");
+            label.textContent = item.label;
+            const score = document.createElement("span");
+            score.textContent = `${(item.confidence * 100).toFixed(1)}%`;
+            head.append(label, score);
+            const track = document.createElement("div");
+            track.className = "track";
+            const bar = document.createElement("div");
+            bar.className = "bar";
+            bar.style.width = `${Math.max(0, Math.min(100, item.confidence * 100))}%`;
+            track.append(bar);
+            row.append(head, track);
+            results.append(row);
+          }
+          results.hidden = false;
+          setMessage(`Analyzed ${payload.sampled_frames} sampled frames across ${payload.model_classes} trained classes.`);
+        } catch (error) {
+          if (requestId === analysisId) setMessage(error.message, "error");
+        } finally {
+          if (requestId === analysisId) analyzeButton.disabled = !modelReady || !selectedFile;
+        }
+      });
+
+      checkModel();
+    </script>
+  </body>
+</html>
