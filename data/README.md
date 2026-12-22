@@ -7,5 +7,3 @@ nhãn, thời điểm trích đoạn, tên tệp và URL YouTube nguồn (`youtu
 - Danh sách và liên kết từng video: [manifest.csv](data/kinetics400_samples/manifest.csv)
 - Mã nguồn/bộ công cụ Kinetics: <https://github.com/cvdfoundation/kinetics-dataset>
 
-`models/` chứa checkpoint và cấu hình mô hình đã huấn luyện. Chưa tìm thấy
-tập ảnh kết quả trong dự án; bổ sung ảnh minh họa tại đây nếu có.

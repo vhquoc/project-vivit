@@ -15,7 +15,7 @@ _PROJECT_ROOT = Path(__file__).resolve().parents[3]
 MODEL_DIR = Path(
     os.environ.get(
         "VIVIT_MODEL_DIR",
-        str(_PROJECT_ROOT / "data" / "models" / "vivit_factorised_encoder"),
+        str(_PROJECT_ROOT / "src" / "models" / "vivit_factorised_encoder"),
     )
 ).resolve()
 _logger = logging.getLogger(__name__)

@@ -11,7 +11,6 @@ jaxlib==0.12.1
 flax==0.12.12
 ml-collections==1.1.0
 numpy==2.5.5
-optax==0.2.10.dev0
 
 # Video and image processing
 imageio==2.38.2

@@ -24,4 +24,4 @@ build/
 dist/
 
 # Downloaded Hugging Face model cache
-data/models/huggingface/
+src/models/huggingface/

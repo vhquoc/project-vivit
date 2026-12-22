@@ -2,26 +2,9 @@
 
 Ứng dụng phân tích hành động trong video bằng mô hình ViViT.
 
-## Cấu trúc chính
+## Cài đặt và chạy:
 
-```text
-data/
-  kinetics400_samples/    Video mẫu và manifest
-  models/                 Checkpoint mô hình
-src/
-  frontend/               Giao diện web
-  backend/
-    app/                  FastAPI và xử lý mô hình
-    run-app.ps1           Lệnh khởi chạy ứng dụng
-  ViViT/                  Thư viện ViViT/Scenic
-  test/                   Notebook kiểm thử
-```
-
-Môi trường Python cục bộ (nếu có) nằm trong `src\.venv`.
-
-## Cài đặt và chạy (Windows PowerShell)
-
-Từ thư mục gốc của dự án, tạo môi trường ảo nếu chưa có rồi cài các gói:
+Từ thư mục gốc của dự án, tạo môi trường ảo:
 
 ```powershell
 python -m venv src\.venv
@@ -34,7 +17,29 @@ Khởi chạy ứng dụng:
 & ".\src\backend\run-app.ps1"
 ```
 
-Mở <http://127.0.0.1:8000>. Mặc định ứng dụng tự huấn luyện nếu chưa có
-checkpoint tại `data\models\vivit_factorised_encoder`.
+Ứng dụng mặc định tự huấn luyện khi không tìm thấy checkpoint.
+
+Tắt tự huấn luyện:
+
+```powershell
+$env:VIVIT_AUTO_TRAIN="0"
+& ".\src\backend\run-app.ps1"
+```
+
+Huấn luyện thủ công, chạy từ thư mục backend:
+
+```powershell
+Push-Location .\src\backend
+& "..\.venv\Scripts\python.exe" -m app.training
+Pop-Location
+```
+
+Có thể đổi thư mục checkpoint qua biến môi trường `VIVIT_MODEL_DIR`. 
+
+Checkpoint cần có `best.msgpack`, `training_config.json` và `labels.json`. 
+
+Tập `data\kinetics400_samples` là tập con nhỏ để huấn luyện và minh họa; dự đoán chỉ bao gồm các lớp trong checkpoint.
+
+Mở <http://127.0.0.1:8000>. Mặc định ứng dụng tự huấn luyện nếu chưa có checkpoint tại `src\models\vivit_factorised_encoder`.
 
 Chi tiết về backend và huấn luyện nằm trong [src/README.md](src/README.md).
