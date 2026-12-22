@@ -17,6 +17,7 @@ Khởi chạy ứng dụng:
 & ".\src\backend\run-app.ps1"
 ```
 
+Mở <http://127.0.0.1:8000>.
 Ứng dụng mặc định tự huấn luyện khi không tìm thấy checkpoint.
 
 Tắt tự huấn luyện:
@@ -34,12 +35,10 @@ Push-Location .\src\backend
 Pop-Location
 ```
 
+Tập `data\kinetics400_samples` là tập nhỏ được dùng để huấn luyện và minh họa; dự đoán chỉ bao gồm các lớp trong checkpoint.
+
 Có thể đổi thư mục checkpoint qua biến môi trường `VIVIT_MODEL_DIR`. 
 
 Checkpoint cần có `best.msgpack`, `training_config.json` và `labels.json`. 
-
-Tập `data\kinetics400_samples` là tập con nhỏ để huấn luyện và minh họa; dự đoán chỉ bao gồm các lớp trong checkpoint.
-
-Mở <http://127.0.0.1:8000>. Mặc định ứng dụng tự huấn luyện nếu chưa có checkpoint tại `src\models\vivit_factorised_encoder`.
 
 Chi tiết về backend và huấn luyện nằm trong [src/README.md](src/README.md).
